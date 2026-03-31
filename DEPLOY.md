@@ -28,8 +28,8 @@ git push -u origin main
 2. **Create application** → **Connect to Git**，授權 GitHub 並選取剛才的 repository。
 3. 建置設定建議：
    - **Root directory**：留空（若 repo 裡只有此專案）。
-   - **Build command**：`npm ci && npm run sync:worker-name && npx opennextjs-cloudflare build`
-   - **Deploy command**：`npm run deploy:wrangler`
+   - **Build command**：`npm ci`
+   - **Deploy command**：`npm run deploy`
    - **Node 版本**：建議 **20**（與本機一致較穩）。
 4. 在專案的 **Settings → Environment variables** 新增：
    - `ADMIN_KEY`：後台 `/admin` 密鑰（請改成強密碼）。
@@ -37,6 +37,8 @@ git push -u origin main
 5. 儲存後觸發一次部署；網址會顯示在 Workers 詳情頁。
 
 > 「零錯配」機制：`npm run sync:worker-name` 會把 `wrangler.jsonc` 的 `name` 與 `services[0].service` 自動同步成 `CF_WORKER_NAME`，可避免 `WORKER_SELF_REFERENCE` not found（10143）。
+>
+> 另請注意：Cloudflare Workers Builds 的 deploy 階段可能拿不到先前 build 產物，所以 deploy command 建議直接用 `npm run deploy`（內含 build + deploy），避免 `Could not find compiled Open Next config`。
 
 若 Cloudflare 介面和你看到的選項略有不同，亦可本機登入後執行：
 
