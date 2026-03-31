@@ -44,8 +44,19 @@ function getContentPath(version: ContentVersion) {
 }
 
 export async function readSiteContent(version: ContentVersion = "published"): Promise<SiteContent> {
-  const raw = await fs.readFile(getContentPath(version), "utf8");
-  const parsed = JSON.parse(raw) as Partial<SiteContent>;
+  let parsed: Partial<SiteContent> = {};
+  try {
+    const raw = await fs.readFile(getContentPath(version), "utf8");
+    parsed = JSON.parse(raw) as Partial<SiteContent>;
+  } catch {
+    // Cloudflare Workers has no persistent local filesystem.
+    // Fallback to bundled JSON so frontend pages can still render.
+    const bundled =
+      version === "draft"
+        ? ((await import("../data/content.draft.json")).default as Partial<SiteContent>)
+        : ((await import("../data/content.json")).default as Partial<SiteContent>);
+    parsed = bundled;
+  }
   const baseSite: SiteConfig = {
     brand: "Fai Detailing HK",
     logo: "/brand-logo.png",
@@ -72,7 +83,11 @@ export async function readFrontendContent(): Promise<SiteContent> {
 }
 
 export async function writeSiteContent(content: SiteContent, version: ContentVersion = "published"): Promise<void> {
-  await fs.writeFile(getContentPath(version), `${JSON.stringify(content, null, 2)}\n`, "utf8");
+  try {
+    await fs.writeFile(getContentPath(version), `${JSON.stringify(content, null, 2)}\n`, "utf8");
+  } catch {
+    throw new Error("This deployment target does not support local file writes. Use persistent storage (R2/D1/KV).");
+  }
 }
 
 export async function publishDraftContent(): Promise<void> {
